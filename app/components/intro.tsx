@@ -9,6 +9,9 @@ const carouselImages = [
   { src: "/story/hero-1.jpg", position: "15% 35%" }, // live shot, Michael on the left
   { src: "/story/hero-2.jpg", position: "30% 45%" }, // under the overpass, face mid-left
   { src: "/story/hero-3.jpg", position: "32% 28%" }, // crosswalk pole, head near top of frame
+  { src: "/story/studio.jpg", position: "55% 32%" }, // studio portrait, face upper right of center
+  { src: "/story/streetlight.jpg", position: "40% 62%" }, // Streetlight Records, Michael lower left
+  { src: "/story/services-header.jpg", position: "45% 38%" }, // seated at the train fence
 ]
 
 export function Intro() {
