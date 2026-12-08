@@ -29,8 +29,9 @@ export function ServicesSection() {
       {/* Services header: static photo, replace public/story/services-header.jpg */}
      
 
-      {/* Break 1: no photo of its own, the site background shows through */}
+      {/* Break 1: press quote over the Streetlight Records photo */}
       <StoryBand
+        image="/story/streetlight.jpg"
         quote="[Michael Webster is] doing some impressive soprano sax work… impressive stuff"
         attribution="Brad Stone, TheCreativeSource"
       />
@@ -42,7 +43,20 @@ export function ServicesSection() {
         <AlbumPlayer />
       </section>
 
- 
+      {/* Break 2: where the latest record was made */}
+      <StoryBand
+        image="/story/services-header.jpg"
+        quote="Recorded live in one take at the SJZ Break Room, San José."
+        attribution="Asphalt Veins, 2026"
+      />
+
+      {/* Break 3: the studio portrait leads into lessons */}
+      <StoryBand
+        image="/story/studio.jpg"
+        quote="Every sound you just heard started in a lesson."
+        speed={0.3}
+      />
+
       {/* Book a lesson: the final chapter, where the reader joins the story */}
       <div className="py-20 sm:py-28">
       <section className="site-container max-w-5xl">
