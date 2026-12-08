@@ -61,12 +61,12 @@ export function Intro() {
             •
           </span>
           <p className="newspaper-subhead text-lg font-medium text-accent sm:text-xl md:text-2xl">
-            Jazz Studies Master
+            Composer, Performer, Educator
           </p>
         </div>
         <p className="max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
-          Bay Area based jazz musician offering private lessons, live performances, and bringing the authentic sound
-          of jazz to your events.
+          Bay Area Jazz musician offering private lessons, compositions and custom live performances for your next
+          event.
         </p>
       </div>
     </section>

@@ -153,7 +153,7 @@ export function ContactSection() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {[
-                  { icon: DollarSign, service: "Private Lessons", rate: "$75/hour", note: "In-person or virtual" },
+                  { icon: DollarSign, service: "Private Lessons", rate: "$95/hour", note: "Contact for half-hour rates" },
                   {
                     icon: Calendar,
                     service: "Live Performances",

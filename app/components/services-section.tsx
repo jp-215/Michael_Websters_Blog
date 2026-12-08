@@ -31,7 +31,8 @@ export function ServicesSection() {
 
       {/* Break 1: no photo of its own, the site background shows through */}
       <StoryBand
-        quote="It starts in a room, with one saxophone and everyone listening."
+        quote="[Michael Webster is] doing some impressive soprano sax work… impressive stuff"
+        attribution="Brad Stone, TheCreativeSource"
       />
 
       {/* Chapter I: the sound */}
@@ -82,8 +83,8 @@ export function ServicesSection() {
               <div className="glass rounded-2xl p-8 text-center">
                 <DollarSign className="mx-auto mb-3 h-6 w-6 text-accent" />
                 <p className="newspaper-headline text-2xl font-bold">Private Lessons</p>
-                <p className="mt-2 text-4xl font-bold text-primary">$75/hour</p>
-                <p className="mt-2 text-muted-foreground">In-person or virtual</p>
+                <p className="mt-2 text-4xl font-bold text-primary">$95/hour</p>
+                <p className="mt-2 text-muted-foreground">Contact for half-hour rates</p>
               </div>
               <div className="glass rounded-2xl p-8 text-center">
                 <Calendar className="mx-auto mb-3 h-6 w-6 text-accent" />

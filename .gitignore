@@ -26,3 +26,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .env
+
+# original full-size photos (kept out of the deploy)
+/story-originals/
+
+# macOS
+.DS_Store

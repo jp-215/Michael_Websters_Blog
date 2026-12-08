@@ -1,13 +1,19 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, FastForward, Pause, Play, Rewind, Volume2 } from "lucide-react"
+import { ChevronDown, ExternalLink, FastForward, Pause, Play, Rewind, ShoppingCart, Volume2 } from "lucide-react"
 import type { CarouselApi } from "@/components/ui/carousel"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel"
 import { CATALOG } from "@/lib/music-catalog"
 import { cn } from "@/lib/utils"
 
 export const APPLE_MUSIC_PLAYER_ID = "apple-music-player"
+
+type BandcampTrack = {
+  title: string
+  duration: number
+  streamUrl: string
+}
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00"
@@ -25,11 +31,27 @@ export function AlbumPlayer() {
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.8)
 
+  // Bandcamp album streams, keyed by album slug, fetched from /api/bandcamp.
+  const [bcTracks, setBcTracks] = useState<Record<string, BandcampTrack[]>>({})
+  const [bcError, setBcError] = useState<Record<string, boolean>>({})
+  const [bcIndex, setBcIndex] = useState(0)
+
   const audioRef = useRef<HTMLAudioElement>(null)
   // Set when a track ends and we advance, so the next track keeps playing.
   const continueRef = useRef(false)
+  // Set when the user tapped play before the album streams finished loading.
+  const pendingPlayRef = useRef(false)
 
   const track = CATALOG[index] ?? CATALOG[0]
+  const isBandcamp = track.kind === "bandcamp"
+  const albumTracks = isBandcamp ? bcTracks[track.albumSlug] : undefined
+  const currentBc = albumTracks?.[bcIndex]
+  const audioSrc = track.kind === "preview" ? track.previewUrl : currentBc?.streamUrl
+  const albumFailed = isBandcamp && bcError[track.albumSlug] && !albumTracks
+
+  // Whether the forward button has anywhere to go.
+  const hasNext =
+    (isBandcamp && albumTracks && bcIndex < albumTracks.length - 1) || api?.canScrollNext()
 
   // Keep the selected index in sync with the carousel (swipe, drag, arrows, taps).
   useEffect(() => {
@@ -44,7 +66,45 @@ export function AlbumPlayer() {
     }
   }, [api])
 
-  // Load the new track when the index changes; keep playing if we should.
+  // Fetch an album's streams as soon as its cover becomes the active card, so
+  // tapping the cover can start playback immediately.
+  useEffect(() => {
+    const item = CATALOG[index]
+    if (item?.kind !== "bandcamp" || bcTracks[item.albumSlug] || bcError[item.albumSlug]) return
+    let cancelled = false
+    fetch(`/api/bandcamp?album=${item.albumSlug}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => {
+        if (!cancelled) setBcTracks((prev) => ({ ...prev, [item.albumSlug]: d.tracks }))
+      })
+      .catch(() => {
+        if (!cancelled) setBcError((prev) => ({ ...prev, [item.albumSlug]: true }))
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index])
+
+  // Load the new item when the carousel index changes; keep playing if we should.
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    setTime(0)
+    setBcIndex(0)
+    const shouldPlay = continueRef.current || (open && isPlaying)
+    continueRef.current = false
+    if (!shouldPlay) return
+    if (CATALOG[index]?.kind === "bandcamp" && !audio.currentSrc && !audioSrc) {
+      pendingPlayRef.current = true
+      return
+    }
+    audio.play().catch(() => setIsPlaying(false))
+    // Only re-run when the item changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index])
+
+  // Moving within a Bandcamp album's track list.
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
@@ -54,9 +114,16 @@ export function AlbumPlayer() {
     if (shouldPlay) {
       audio.play().catch(() => setIsPlaying(false))
     }
-    // Only re-run when the track changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index])
+  }, [bcIndex])
+
+  // If the user tapped play while streams were still loading, start as soon as
+  // the source is ready.
+  useEffect(() => {
+    if (!pendingPlayRef.current || !audioSrc) return
+    pendingPlayRef.current = false
+    audioRef.current?.play().catch(() => setIsPlaying(false))
+  }, [audioSrc])
 
   // Apply volume to the audio element.
   useEffect(() => {
@@ -77,7 +144,11 @@ export function AlbumPlayer() {
   const openPanel = () => {
     setOpen(true)
     // Tapping the cover is a user gesture, so playback is allowed to start.
-    audioRef.current?.play().catch(() => setIsPlaying(false))
+    if (audioSrc) {
+      audioRef.current?.play().catch(() => setIsPlaying(false))
+    } else if (isBandcamp && !albumFailed) {
+      pendingPlayRef.current = true
+    }
   }
 
   const closePanel = () => {
@@ -95,24 +166,40 @@ export function AlbumPlayer() {
   const rewind = () => {
     const audio = audioRef.current
     if (!audio) return
-    // Like a music app: restart the track if past 3 seconds, otherwise go to the previous track.
-    if (audio.currentTime > 3 || !api?.canScrollPrev()) {
+    // Like a music app: restart the track if past 3 seconds, otherwise go back one track.
+    if (audio.currentTime > 3) {
       audio.currentTime = 0
       setTime(0)
-    } else {
+      return
+    }
+    if (isBandcamp && bcIndex > 0) {
       continueRef.current = !audio.paused
-      api?.scrollPrev()
+      setBcIndex((i) => i - 1)
+    } else if (api?.canScrollPrev()) {
+      continueRef.current = !audio.paused
+      api.scrollPrev()
+    } else {
+      audio.currentTime = 0
+      setTime(0)
     }
   }
 
   const fastForward = () => {
-    if (!api?.canScrollNext()) return
-    continueRef.current = !audioRef.current?.paused
-    api.scrollNext()
+    const audio = audioRef.current
+    if (isBandcamp && albumTracks && bcIndex < albumTracks.length - 1) {
+      continueRef.current = !audio?.paused
+      setBcIndex((i) => i + 1)
+    } else if (api?.canScrollNext()) {
+      continueRef.current = !audio?.paused
+      api.scrollNext()
+    }
   }
 
   const onEnded = () => {
-    if (api?.canScrollNext()) {
+    if (isBandcamp && albumTracks && bcIndex < albumTracks.length - 1) {
+      continueRef.current = true
+      setBcIndex((i) => i + 1)
+    } else if (api?.canScrollNext()) {
       continueRef.current = true
       api.scrollNext()
     } else {
@@ -126,6 +213,8 @@ export function AlbumPlayer() {
     audio.currentTime = value
     setTime(value)
   }
+
+  const seekMax = duration || currentBc?.duration || 30
 
   return (
     <div id={APPLE_MUSIC_PLAYER_ID} className="scroll-mt-24 mx-auto w-full max-w-6xl">
@@ -162,13 +251,15 @@ export function AlbumPlayer() {
 
       <div className="mt-6 text-center">
         <h4 className="newspaper-headline text-3xl font-black sm:text-5xl">{track.title}</h4>
-        <p className="newspaper-byline mt-1 text-sm text-muted-foreground">Tap the cover to play</p>
+        <p className="newspaper-byline mt-1 text-sm text-muted-foreground">
+          {isBandcamp ? "Full album • Tap the cover to play" : "Tap the cover to play"}
+        </p>
       </div>
 
       {/* Hidden audio element that does the playback */}
       <audio
         ref={audioRef}
-        src={track.previewUrl}
+        src={audioSrc}
         preload="metadata"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
@@ -189,7 +280,7 @@ export function AlbumPlayer() {
             aria-modal="true"
             aria-label={`Now playing: ${track.title}`}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[480px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
+            className="max-h-[92vh] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
           >
             <button
               type="button"
@@ -212,25 +303,55 @@ export function AlbumPlayer() {
                 type="range"
                 aria-label="Seek"
                 min={0}
-                max={duration || 30}
+                max={seekMax}
                 step={0.1}
-                value={Math.min(time, duration || 30)}
+                value={Math.min(time, seekMax)}
                 onChange={(e) => seek(Number(e.target.value))}
+                disabled={isBandcamp && !currentBc}
                 className="w-full accent-[hsl(var(--accent))]"
               />
               <div className="mt-1 flex justify-between text-sm tabular-nums text-muted-foreground">
                 <span>{formatTime(time)}</span>
-                <span>-{formatTime(Math.max(0, (duration || 0) - time))}</span>
+                <span>-{formatTime(Math.max(0, seekMax - time))}</span>
               </div>
             </div>
 
             {/* Track info */}
             <div className="mt-4 text-center">
-              <p className="text-xl font-bold">{track.title}</p>
-              <p className="text-base text-accent">
-                Michael Webster • Introducing: Michael Webster
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">Preview • full track {track.fullLength}</p>
+              {track.kind === "preview" ? (
+                <>
+                  <p className="text-xl font-bold">{track.title}</p>
+                  <p className="text-base text-accent">
+                    Michael Webster • Introducing: Michael Webster
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">Preview • full track {track.fullLength}</p>
+                  {track.buyUrl && (
+                    <a
+                      href={track.buyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      Buy the album on Bandcamp
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="text-xl font-bold">
+                    {currentBc?.title ?? (albumFailed ? track.title : "Loading album…")}
+                  </p>
+                  <p className="text-base text-accent">Michael Webster • {track.title}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {albumTracks
+                      ? `Track ${bcIndex + 1} of ${albumTracks.length} • Full track`
+                      : albumFailed
+                        ? "Streaming unavailable right now — listen on Bandcamp"
+                        : track.detail}
+                  </p>
+                </>
+              )}
             </div>
 
             {/* Transport controls */}
@@ -247,7 +368,8 @@ export function AlbumPlayer() {
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? "Pause" : "Play"}
-                className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg hover:bg-accent/90"
+                className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg hover:bg-accent/90 disabled:opacity-40"
+                disabled={isBandcamp && !currentBc}
               >
                 {isPlaying ? <Pause className="h-[30px] w-[30px]" /> : <Play className="ml-1 h-[30px] w-[30px]" />}
               </button>
@@ -256,7 +378,7 @@ export function AlbumPlayer() {
                 onClick={fastForward}
                 aria-label="Fast forward or next track"
                 className="text-foreground hover:text-accent disabled:opacity-30"
-                disabled={!api?.canScrollNext()}
+                disabled={!hasNext}
               >
                 <FastForward className="h-10 w-10" />
               </button>
@@ -276,6 +398,19 @@ export function AlbumPlayer() {
                 className="w-full accent-[hsl(var(--accent))]"
               />
             </div>
+
+            {/* Buy link for the full Bandcamp album */}
+            {isBandcamp && (
+              <a
+                href={track.buyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 flex items-center justify-center gap-2 rounded-full bg-accent py-3 text-lg font-bold text-accent-foreground shadow-lg transition-colors hover:bg-accent/90"
+              >
+                <ShoppingCart className="h-5 w-5" />
+                Buy on Bandcamp
+              </a>
+            )}
           </div>
         </div>
       )}

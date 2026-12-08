@@ -60,7 +60,17 @@ function TypedQuote({ text }: { text: string }) {
 
 // Full-width parallax break between chapters. The photo drifts slower than the
 // page as you scroll, and a single line of the story types out on top of it.
-export function StoryBand({ image, quote, speed = 0.4 }: { image?: string; quote: string; speed?: number }) {
+export function StoryBand({
+  image,
+  quote,
+  attribution,
+  speed = 0.4,
+}: {
+  image?: string
+  quote: string
+  attribution?: string
+  speed?: number
+}) {
   return (
     <ParallaxSection
       backgroundImage={image}
@@ -69,6 +79,11 @@ export function StoryBand({ image, quote, speed = 0.4 }: { image?: string; quote
     >
       <blockquote className="site-container text-center">
         <TypedQuote text={quote} />
+        {attribution && (
+          <footer className="newspaper-byline mt-8 text-sm tracking-[0.25em] text-accent sm:text-base">
+            — {attribution}
+          </footer>
+        )}
       </blockquote>
     </ParallaxSection>
   )
