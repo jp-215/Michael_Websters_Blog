@@ -1,6 +1,15 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { Music, Youtube, Instagram, Disc3 } from "lucide-react"
+
+// Same destinations as the footer's Listen & Follow links.
+const socialLinks = [
+  { icon: Disc3, label: "Bandcamp", href: "https://webster-winds.bandcamp.com" },
+  { icon: Music, label: "Apple Music", href: "https://music.apple.com/us/artist/michael-webster/1718881818" },
+  { icon: Youtube, label: "YouTube", href: "https://www.youtube.com/@michaelwebster3232" },
+  { icon: Instagram, label: "Instagram", href: "https://www.instagram.com/webster_winds" },
+]
 
 // Hero rotation: replace these three files in public/story/ with photos of Michael Webster.
 // `position` is the CSS object-position focal point — where Michael is in the frame —
@@ -78,6 +87,23 @@ export function Intro() {
           Bay Area Jazz musician offering private lessons, compositions and custom live performances for your next
           event.
         </p>
+
+        {/* Social links, mirroring the footer's Listen & Follow */}
+        <div className="mt-2 flex items-center gap-5">
+          {socialLinks.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={link.label}
+              title={link.label}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 text-white/90 transition-all duration-300 hover:scale-110 hover:border-white hover:bg-white hover:text-black"
+            >
+              <link.icon className="h-5 w-5" />
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   )
