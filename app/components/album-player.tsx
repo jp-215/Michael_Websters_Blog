@@ -219,7 +219,9 @@ export function AlbumPlayer() {
   return (
     <div id={APPLE_MUSIC_PLAYER_ID} className="scroll-mt-24 mx-auto w-full max-w-6xl">
       {/* Cover flow: swipe or drag to browse. Tap the centered cover to open Now Playing. */}
-      <Carousel setApi={setApi} opts={{ align: "center", loop: false }} className="relative w-full">
+      {/* containScroll: false lets the first and last covers snap to the true center,
+          so the active album always sits directly above its title. */}
+      <Carousel setApi={setApi} opts={{ align: "center", loop: false, containScroll: false }} className="relative w-full">
         <CarouselContent className="-ml-4 items-center">
           {CATALOG.map((item, i) => {
             const active = i === index
