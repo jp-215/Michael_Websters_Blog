@@ -99,6 +99,8 @@ export function BookLessonDialog({ children }: { children: ReactNode }) {
           "shadow-[inset_0_1px_0_hsl(var(--foreground)/0.35),0_30px_60px_-20px_rgb(0_0_0/0.5)]",
           "[&>button]:right-6 [&>button]:top-6 [&>button]:h-10 [&>button]:w-10 [&>button]:rounded-full",
           "[&>button]:border [&>button]:border-foreground/15 [&>button]:bg-foreground/5 [&>button]:opacity-100",
+          // Center the X icon inside the enlarged circular close button
+          "[&>button]:flex [&>button]:items-center [&>button]:justify-center",
         ].join(" ")}
       >
         {status === "sent" ? (
