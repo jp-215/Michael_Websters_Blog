@@ -14,23 +14,24 @@ body {
 }
 
 @layer components {
-  /* Clearer "Apple liquid glass": very light tint, heavy blur, bright top edge */
+  /* "Apple liquid glass" card: mostly solid so content stays readable over
+     the photo background, with blur catching what still shows through */
   .glass-clear {
-    background: linear-gradient(145deg, hsl(var(--foreground) / 0.14), hsl(var(--foreground) / 0.03));
-    -webkit-backdrop-filter: blur(32px) saturate(180%) brightness(1.06);
-    backdrop-filter: blur(32px) saturate(180%) brightness(1.06);
+    background: linear-gradient(145deg, hsl(var(--card) / 0.92), hsl(var(--card) / 0.78));
+    -webkit-backdrop-filter: blur(32px) brightness(1.04);
+    backdrop-filter: blur(32px) brightness(1.04);
     border: 1px solid hsl(var(--foreground) / 0.2);
     box-shadow:
       0 30px 60px -20px rgb(0 0 0 / 0.5),
-      inset 0 1px 0 hsl(var(--foreground) / 0.35),
+      inset 0 1px 0 hsl(var(--foreground) / 0.25),
       inset 0 -1px 0 hsl(var(--foreground) / 0.08);
   }
 
   /* Translucent "liquid glass" surface: blurs whatever sits behind it */
   .glass {
-    background-color: hsl(var(--card) / 0.45);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
+    background-color: hsl(var(--card) / 0.8);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
     border: 1px solid hsl(var(--foreground) / 0.12);
     box-shadow:
       0 30px 60px -15px rgb(0 0 0 / 0.55),
