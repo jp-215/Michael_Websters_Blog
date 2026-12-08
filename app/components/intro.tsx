@@ -2,8 +2,14 @@
 
 import { useState, useEffect, useRef } from "react"
 
-// Hero rotation: replace these three files in public/story/ with photos of Michael Webster
-const carouselImages = ["/story/hero-1.jpg", "/story/hero-2.jpg", "/story/hero-3.jpg"]
+// Hero rotation: replace these three files in public/story/ with photos of Michael Webster.
+// `position` is the CSS object-position focal point — where Michael is in the frame —
+// so the full-screen crop keeps him in view at every screen size.
+const carouselImages = [
+  { src: "/story/hero-1.jpg", position: "15% 35%" }, // live shot, Michael on the left
+  { src: "/story/hero-2.jpg", position: "30% 45%" }, // under the overpass, face mid-left
+  { src: "/story/hero-3.jpg", position: "32% 28%" }, // crosswalk pole, head near top of frame
+]
 
 export function Intro() {
   const [currentImage, setCurrentImage] = useState(0)
@@ -40,9 +46,10 @@ export function Intro() {
             }`}
           >
             <img
-              src={image || "/placeholder.svg"}
+              src={image.src || "/placeholder.svg"}
               alt={`Background ${index + 1}`}
               className="h-full w-full object-cover"
+              style={{ objectPosition: image.position }}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" />
           </div>
